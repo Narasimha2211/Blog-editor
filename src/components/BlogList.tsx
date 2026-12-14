@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
-import { FileText, Edit2, Eye, Clock, Calendar } from 'lucide-react';
-import { fetchAllBlogs } from '../services/blogService';
+import { FileText, Edit2, Eye, Clock, Calendar, Trash2 } from 'lucide-react';
+import { fetchAllBlogs, deleteBlog } from '../services/blogService';
 import { Blog } from '../types';
 
 const BlogList: React.FC = () => {
@@ -17,12 +18,25 @@ const BlogList: React.FC = () => {
         setLoading(false);
       } catch (error) {
         console.error('Failed to fetch blogs:', error);
+        toast.error('Could not load blogs. Is the API running?');
         setLoading(false);
       }
     };
 
     getBlogs();
   }, []);
+
+  const handleDelete = async (blog: Blog) => {
+    if (!window.confirm(`Delete "${blog.title || 'Untitled Blog'}"? This cannot be undone.`)) return;
+    try {
+      await deleteBlog(blog.id);
+      setBlogs(prev => prev.filter(b => b.id !== blog.id));
+      toast.success('Blog deleted');
+    } catch (error) {
+      console.error('Failed to delete blog:', error);
+      toast.error('Failed to delete blog');
+    }
+  };
 
   const publishedBlogs = blogs.filter(blog => blog.status === 'published');
   const draftBlogs = blogs.filter(blog => blog.status === 'draft');
@@ -88,6 +102,15 @@ const BlogList: React.FC = () => {
             <Edit2 className="h-4 w-4 mr-1" />
             Edit
           </Link>
+          <button
+            type="button"
+            onClick={() => handleDelete(blog)}
+            aria-label={`Delete ${blog.title || 'Untitled Blog'}`}
+            className="inline-flex items-center px-3 py-2 border border-red-200 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors"
+          >
+            <Trash2 className="h-4 w-4 mr-1" />
+            Delete
+          </button>
         </div>
       </div>
     </div>
