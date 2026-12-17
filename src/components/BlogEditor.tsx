@@ -228,7 +228,6 @@ const BlogEditor: React.FC = () => {
             init={{
               height: 400,
               menubar: false,
-              readonly: false,
               plugins: [
                 'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
                 'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
