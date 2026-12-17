@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Blog Editor REST API on AWS Lambda + API Gateway (HTTP API)
+
+Parameters:
+  MongoDbUri:
+    Type: String
+    NoEcho: true
+    Description: MongoDB connection string (for example, from MongoDB Atlas)
+  CorsOrigin:
+    Type: String
+    Default: '*'
+    Description: Front-end origin allowed to call the API
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 10
+    MemorySize: 256
+
+Resources:
+  BlogApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: server/
+      Handler: lambda.handler
+      Environment:
+        Variables:
+          MONGODB_URI: !Ref MongoDbUri
+          CORS_ORIGIN: !Ref CorsOrigin
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: Set VITE_API_URL to this value plus /api when building the front end
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com

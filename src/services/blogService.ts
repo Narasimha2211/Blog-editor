@@ -1,7 +1,11 @@
 import { Blog } from '../types';
 
-// Mock API URLs - replace with real API endpoints
-const API_URL = 'http://localhost:3001/api';
+// Set VITE_API_URL at build time to point at a deployed API (see .env.example).
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api';
+
+// When the API is unreachable, fall back to demo data in localStorage.
+// Off by default so real outages surface as errors instead of fake data.
+const USE_MOCK_FALLBACK = import.meta.env.VITE_USE_MOCK_FALLBACK === 'true';
 
 // Helper function for handling fetch responses
 const handleResponse = async (response: Response) => {
@@ -18,8 +22,8 @@ export const fetchAllBlogs = async (): Promise<Blog[]> => {
     const response = await fetch(`${API_URL}/blogs`);
     return handleResponse(response);
   } catch (error) {
-    console.error('Error fetching blogs:', error);
-    // For demo purposes, return mock data if API fails
+    if (!USE_MOCK_FALLBACK) throw error;
+    console.error('Error fetching blogs, using demo data:', error);
     return getMockBlogs();
   }
 };
@@ -30,8 +34,8 @@ export const fetchBlogById = async (id: string): Promise<Blog> => {
     const response = await fetch(`${API_URL}/blogs/${id}`);
     return handleResponse(response);
   } catch (error) {
-    console.error('Error fetching blog:', error);
-    // For demo purposes, find mock blog if API fails
+    if (!USE_MOCK_FALLBACK) throw error;
+    console.error('Error fetching blog, using demo data:', error);
     const mockBlogs = getMockBlogs();
     const blog = mockBlogs.find(blog => blog.id === id);
     if (blog) return blog;
@@ -55,8 +59,8 @@ export const saveBlogDraft = async (blog: Partial<Blog>): Promise<Blog> => {
     });
     return handleResponse(response);
   } catch (error) {
-    console.error('Error saving draft:', error);
-    // For demo purposes, create a mock blog if API fails
+    if (!USE_MOCK_FALLBACK) throw error;
+    console.error('Error saving draft, using demo data:', error);
     return createOrUpdateMockBlog({ ...blog, status: 'draft' });
   }
 };
@@ -77,9 +81,18 @@ export const publishBlog = async (blog: Partial<Blog>): Promise<Blog> => {
     });
     return handleResponse(response);
   } catch (error) {
-    console.error('Error publishing blog:', error);
-    // For demo purposes, create a mock blog if API fails
+    if (!USE_MOCK_FALLBACK) throw error;
+    console.error('Error publishing blog, using demo data:', error);
     return createOrUpdateMockBlog({ ...blog, status: 'published' });
+  }
+};
+
+// Delete a blog permanently
+export const deleteBlog = async (id: string): Promise<void> => {
+  const response = await fetch(`${API_URL}/blogs/${id}`, { method: 'DELETE' });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || 'Failed to delete blog');
   }
 };
 
@@ -91,7 +104,7 @@ const STORAGE_KEY = 'blog_editor_mock_data';
 const getMockBlogs = (): Blog[] => {
   const storedData = localStorage.getItem(STORAGE_KEY);
   if (!storedData) {
-    const initialData = [
+    const initialData: Blog[] = [
       {
         id: '1',
         title: 'Getting Started with React and TypeScript',
