@@ -20,7 +20,10 @@ const BlogEditor: React.FC = () => {
   const [tagInput, setTagInput] = useState<string>('');
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Latest blog state, so a delayed auto-save never sends stale tags or text.
+  const blogRef = useRef(blog);
+  blogRef.current = blog;
 
   // Load blog if editing an existing one
   useEffect(() => {
@@ -77,7 +80,7 @@ const BlogEditor: React.FC = () => {
 
     if (blog.title || blog.content) {
       timerRef.current = setTimeout(() => {
-        debouncedSave(blog);
+        debouncedSave(blogRef.current);
         timerRef.current = null;
       }, 5000);
     }
@@ -85,7 +88,7 @@ const BlogEditor: React.FC = () => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [blog.title, blog.content, debouncedSave]);
+  }, [blog.title, blog.content, blog.tags, debouncedSave]);
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setBlog(prev => ({ ...prev, title: e.target.value }));
@@ -225,7 +228,6 @@ const BlogEditor: React.FC = () => {
             init={{
               height: 400,
               menubar: false,
-              readonly: false,
               plugins: [
                 'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
                 'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',

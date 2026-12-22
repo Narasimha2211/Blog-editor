@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Edit2, Clock, Calendar } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { fetchBlogById } from '../services/blogService';
 import { Blog } from '../types';
 
@@ -113,7 +114,7 @@ const ViewBlog: React.FC = () => {
         <div className="p-6">
           <div 
             className="prose max-w-none"
-            dangerouslySetInnerHTML={{ __html: blog.content }}
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(blog.content) }}
           />
         </div>
       </article>
